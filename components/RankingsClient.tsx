@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import type {
@@ -66,9 +66,20 @@ export default function RankingsClient() {
   const [finalizing, setFinalizing] = useState(false);
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
+  const loadSequenceRef = useRef(0);
+  const mutationVersionRef = useRef(0);
+  const voteInFlightRef = useRef(false);
 
   const load = useCallback(
     async (quiet = false) => {
+      if (quiet && voteInFlightRef.current) return;
+
+      const requestId = ++loadSequenceRef.current;
+      const mutationVersion = mutationVersionRef.current;
+      const isCurrentRequest = () =>
+        requestId === loadSequenceRef.current &&
+        mutationVersion === mutationVersionRef.current;
+
       if (!quiet) setLoading(true);
       try {
         const response = await fetch("/api/players", { cache: "no-store" });
@@ -79,12 +90,14 @@ export default function RankingsClient() {
         const payload = await response.json();
         if (!response.ok)
           throw new Error(payload.error ?? "No se pudo cargar.");
+        if (!isCurrentRequest()) return;
         setData(payload);
         setError("");
       } catch (e) {
+        if (!isCurrentRequest()) return;
         setError(e instanceof Error ? e.message : "No se pudo cargar.");
       } finally {
-        if (!quiet) setLoading(false);
+        if (!quiet && requestId === loadSequenceRef.current) setLoading(false);
       }
     },
     [router],
@@ -193,15 +206,24 @@ export default function RankingsClient() {
   }
 
   async function vote(playerId: number, value: VoteValue) {
-    if (!data || data.me.finalized) return;
+    if (!data || data.me.finalized || voteInFlightRef.current) return;
+
+    voteInFlightRef.current = true;
+    mutationVersionRef.current += 1;
     setSavingId(playerId);
     setError("");
 
     const previous = data;
+    const wasPending = !data.players.find((p) => p.id === playerId)?.myVote;
     setData({
       ...data,
       players: data.players.map((p) =>
         p.id === playerId ? { ...p, myVote: value } : p,
+      ),
+      groupMembers: data.groupMembers.map((member) =>
+        member.id === data.me.id && wasPending
+          ? { ...member, voted: Math.min(member.total, member.voted + 1) }
+          : member,
       ),
     });
 
@@ -217,11 +239,28 @@ export default function RankingsClient() {
       setToast(
         value === "avalo" ? "✅ Avalo guardado" : "❌ No avalo guardado",
       );
-      await load(true);
+
+      const savedCount = Number(payload.state?.member_vote_count);
+      if (Number.isInteger(savedCount)) {
+        setData((current) =>
+          current
+            ? {
+                ...current,
+                groupMembers: current.groupMembers.map((member) =>
+                  member.id === current.me.id
+                    ? { ...member, voted: savedCount }
+                    : member,
+                ),
+              }
+            : current,
+        );
+      }
     } catch (e) {
       setData(previous);
       setError(e instanceof Error ? e.message : "No se pudo guardar el voto.");
     } finally {
+      mutationVersionRef.current += 1;
+      voteInFlightRef.current = false;
       setSavingId(null);
     }
   }
@@ -427,7 +466,7 @@ export default function RankingsClient() {
                 player={currentPlayer}
                 index={metrics.total + 1}
                 total={data.totalPlayers}
-                saving={savingId === currentPlayer.id}
+                saving={savingId !== null}
                 onVote={vote}
               />
             )}
@@ -464,7 +503,7 @@ export default function RankingsClient() {
                 player={currentPlayer}
                 index={metrics.total + 1}
                 total={data.totalPlayers}
-                saving={savingId === currentPlayer.id}
+                saving={savingId !== null}
                 onVote={vote}
               />
             )}
@@ -555,7 +594,7 @@ export default function RankingsClient() {
                   </div>
                   <div className="compact-votes">
                     <button
-                      disabled={data.me.finalized || savingId === player.id}
+                      disabled={data.me.finalized || savingId !== null}
                       className={
                         player.myVote === "avalo" ? "yes selected" : "yes"
                       }
@@ -565,7 +604,7 @@ export default function RankingsClient() {
                       ✓
                     </button>
                     <button
-                      disabled={data.me.finalized || savingId === player.id}
+                      disabled={data.me.finalized || savingId !== null}
                       className={
                         player.myVote === "no_avalo" ? "no selected" : "no"
                       }
@@ -827,7 +866,10 @@ function QuickVote({
             </small>
           </div>
         </div>
-        <div className="vote-pair">
+        <div
+          className={saving ? "vote-pair is-saving" : "vote-pair"}
+          aria-busy={saving}
+        >
           <button
             disabled={saving}
             aria-label={`Avalo a ${player.name}`}
@@ -850,6 +892,12 @@ function QuickVote({
           >
             <span className="vote-icon" aria-hidden="true">×</span>
           </button>
+          {saving && (
+            <div className="vote-saving" role="status" aria-live="polite">
+              <span className="vote-saving-spinner" aria-hidden="true" />
+              <span>Guardando voto…</span>
+            </div>
+          )}
         </div>
         <div className="feature-footer">
           <span>ⓘ Podés cambiar cualquier voto hasta finalizar.</span>

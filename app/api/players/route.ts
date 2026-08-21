@@ -37,19 +37,23 @@ export async function GET() {
     const votes = (votesRes.data ?? []) as DbVote[];
     const totalPlayers = players.length;
     const memberName = new Map(members.map((m) => [m.id, m.name]));
-    const finalizedMembers = members.filter((m) => Boolean(m.finalized_at));
-    const expectedMembers = settingsRes.data?.expected_members ?? 9;
-    const revealUnlocked = members.length === expectedMembers && finalizedMembers.length === expectedMembers;
 
     const countsByMember = new Map<string, number>();
     for (const vote of votes) countsByMember.set(vote.member_id, (countsByMember.get(vote.member_id) ?? 0) + 1);
+
+    const hasCompleteBallot = (member: DbMember) =>
+      Boolean(member.finalized_at) &&
+      (countsByMember.get(member.id) ?? 0) === totalPlayers;
+    const finalizedMembers = members.filter(hasCompleteBallot);
+    const expectedMembers = settingsRes.data?.expected_members ?? 9;
+    const revealUnlocked = members.length === expectedMembers && finalizedMembers.length === expectedMembers;
 
     const groupMembers: GroupMemberProgress[] = members.map((member) => ({
       id: member.id,
       name: member.name,
       voted: countsByMember.get(member.id) ?? 0,
       total: totalPlayers,
-      finalized: Boolean(member.finalized_at),
+      finalized: hasCompleteBallot(member),
     }));
 
     const myVotes = new Map<number, DbVote>();
@@ -93,7 +97,7 @@ export async function GET() {
 
     return NextResponse.json(
       {
-        me: { id: me.id, name: me.name, finalized: Boolean(me.finalized_at) },
+        me: { id: me.id, name: me.name, finalized: hasCompleteBallot(me) },
         groupName: settingsRes.data?.group_name ?? 'Avalamos Tennis',
         rankingSnapshot: settingsRes.data?.ranking_snapshot ?? null,
         players: result,

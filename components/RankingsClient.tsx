@@ -689,6 +689,8 @@ export default function RankingsClient() {
                 const pct = Math.round(
                   (member.voted / Math.max(1, member.total)) * 100,
                 );
+                const hasCompleted =
+                  member.finalized && member.voted === member.total;
                 return (
                   <article className="glass-card member-detail" key={member.id}>
                     <div
@@ -708,8 +710,8 @@ export default function RankingsClient() {
                         <i style={{ width: `${pct}%` }} />
                       </div>
                       <small>
-                        {member.finalized
-                          ? "✓ Finalizó"
+                        {hasCompleted
+                          ? `✓ Finalizó · ${member.voted}/${member.total}`
                           : `${member.voted}/${member.total} · ${pct}%`}
                       </small>
                     </div>
@@ -992,6 +994,8 @@ function GroupStrip({
           const pct = Math.round(
             (member.voted / Math.max(1, member.total)) * 100,
           );
+          const hasCompleted =
+            member.finalized && member.voted === member.total;
           return (
             <div className="member-mini" key={member.id}>
               <div
@@ -999,13 +1003,11 @@ function GroupStrip({
                 style={{ "--member-pct": `${pct * 3.6}deg` } as CSSProperties}
               >
                 <span>{initials(member.name)}</span>
-                {member.finalized && <b>✓</b>}
+                {hasCompleted && <b>✓</b>}
               </div>
               <strong>{member.name.split(" ")[0]}</strong>
-              <small className={member.finalized ? "finished" : ""}>
-                {member.finalized
-                  ? "200/200"
-                  : `${member.voted}/${member.total}`}
+              <small className={hasCompleted ? "finished" : ""}>
+                {member.voted}/{member.total}
               </small>
             </div>
           );

@@ -15,11 +15,41 @@ export async function POST(request: Request) {
     }
 
     const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase.rpc('cast_vote', {
+    let { data, error } = await supabase.rpc('cast_vote', {
       p_member_id: memberId,
       p_player_id: playerId,
       p_vote: vote === 'avalo',
     });
+
+    // Compatibilidad con boletas antiguas que conservaron finalized_at después
+    // de cambiar o reiniciar el padrón de jugadores.
+    if (error?.message?.includes('BALLOT_FINALIZED')) {
+      const [memberVotes, totalPlayers] = await Promise.all([
+        supabase.from('votes').select('player_id', { count: 'exact', head: true }).eq('member_id', memberId),
+        supabase.from('players').select('id', { count: 'exact', head: true }),
+      ]);
+
+      if (
+        !memberVotes.error &&
+        !totalPlayers.error &&
+        memberVotes.count !== totalPlayers.count
+      ) {
+        const reopened = await supabase
+          .from('members')
+          .update({ finalized_at: null })
+          .eq('id', memberId);
+
+        if (!reopened.error) {
+          const retry = await supabase.rpc('cast_vote', {
+            p_member_id: memberId,
+            p_player_id: playerId,
+            p_vote: vote === 'avalo',
+          });
+          data = retry.data;
+          error = retry.error;
+        }
+      }
+    }
 
     if (error) {
       const finalized = error.message?.includes('BALLOT_FINALIZED');

@@ -74,7 +74,19 @@ begin
   for update;
 
   if not found then raise exception 'INVALID_MEMBER'; end if;
-  if v_finalized_at is not null then raise exception 'BALLOT_FINALIZED'; end if;
+
+  if v_finalized_at is not null then
+    select count(*)::integer into v_count from public.votes where member_id = p_member_id;
+    select count(*)::integer into v_total from public.players;
+
+    if v_count = v_total then
+      raise exception 'BALLOT_FINALIZED';
+    end if;
+
+    -- Si cambió el padrón de jugadores o se reiniciaron los votos, la marca
+    -- anterior ya no representa una boleta completa y debe reabrirse.
+    update public.members set finalized_at = null where id = p_member_id;
+  end if;
 
   perform 1 from public.players where id = p_player_id;
   if not found then raise exception 'INVALID_PLAYER'; end if;

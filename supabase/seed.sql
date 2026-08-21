@@ -1,6 +1,7 @@
 -- Snapshot inicial: 20 de agosto de 2026.
 truncate table public.votes;
 truncate table public.players restart identity cascade;
+update public.members set finalized_at = null;
 
 insert into public.players(tour, rank, name, country_code)
 values

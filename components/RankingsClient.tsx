@@ -617,7 +617,6 @@ export default function RankingsClient() {
                 </article>
               ))}
             </section>
-
           </div>
         )}
 
@@ -879,7 +878,9 @@ function QuickVote({
             }
             onClick={() => onVote(player.id, "avalo")}
           >
-            <span className="vote-icon" aria-hidden="true">✓</span>
+            <span className="vote-icon" aria-hidden="true">
+              ✓
+            </span>
           </button>
           <button
             disabled={saving}
@@ -890,10 +891,17 @@ function QuickVote({
             }
             onClick={() => onVote(player.id, "no_avalo")}
           >
-            <span className="vote-icon" aria-hidden="true">×</span>
+            <span className="vote-icon" aria-hidden="true">
+              ×
+            </span>
           </button>
           {saving && (
-            <div className="vote-saving" role="status" aria-live="polite">
+            <div
+              className="vote-saving"
+              role="status"
+              aria-live="polite"
+              data-testid="vote-saving-div"
+            >
               <span className="vote-saving-spinner" aria-hidden="true" />
               <span>Guardando voto…</span>
             </div>

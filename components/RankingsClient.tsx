@@ -69,6 +69,7 @@ export default function RankingsClient() {
   const loadSequenceRef = useRef(0);
   const mutationVersionRef = useRef(0);
   const voteInFlightRef = useRef(false);
+  const confirmedVotesRef = useRef(new Map<number, VoteValue>());
 
   const load = useCallback(
     async (quiet = false) => {
@@ -91,7 +92,29 @@ export default function RankingsClient() {
         if (!response.ok)
           throw new Error(payload.error ?? "No se pudo cargar.");
         if (!isCurrentRequest()) return;
-        setData(payload);
+
+        const confirmedVotes = confirmedVotesRef.current;
+        const players = (payload.players as PlayerView[]).map((player) => {
+          const confirmedVote = confirmedVotes.get(player.id);
+          if (!confirmedVote) return player;
+          if (player.myVote === confirmedVote) {
+            confirmedVotes.delete(player.id);
+            return player;
+          }
+          return { ...player, myVote: confirmedVote };
+        });
+        const myVoteCount = players.filter((player) => player.myVote).length;
+
+        setData({
+          ...payload,
+          players,
+          groupMembers: (payload.groupMembers as GroupMemberProgress[]).map(
+            (member) =>
+              member.id === payload.me.id
+                ? { ...member, voted: myVoteCount }
+                : member,
+          ),
+        });
         setError("");
       } catch (e) {
         if (!isCurrentRequest()) return;
@@ -105,9 +128,13 @@ export default function RankingsClient() {
 
   useEffect(() => {
     load();
+  }, [load]);
+
+  useEffect(() => {
+    if (activeTab === "votar") return;
     const timer = window.setInterval(() => load(true), 15000);
     return () => window.clearInterval(timer);
-  }, [load]);
+  }, [activeTab, load]);
 
   useEffect(() => {
     if (!toast) return;
@@ -214,6 +241,9 @@ export default function RankingsClient() {
     setError("");
 
     const previous = data;
+    const hadConfirmedVote = confirmedVotesRef.current.has(playerId);
+    const previousConfirmedVote = confirmedVotesRef.current.get(playerId);
+    confirmedVotesRef.current.set(playerId, value);
     const wasPending = !data.players.find((p) => p.id === playerId)?.myVote;
     setData({
       ...data,
@@ -256,6 +286,11 @@ export default function RankingsClient() {
         );
       }
     } catch (e) {
+      if (hadConfirmedVote && previousConfirmedVote) {
+        confirmedVotesRef.current.set(playerId, previousConfirmedVote);
+      } else {
+        confirmedVotesRef.current.delete(playerId);
+      }
       setData(previous);
       setError(e instanceof Error ? e.message : "No se pudo guardar el voto.");
     } finally {
@@ -266,7 +301,13 @@ export default function RankingsClient() {
   }
 
   async function finalizeBallot() {
-    if (!data || metrics.total !== data.totalPlayers || data.me.finalized)
+    if (
+      !data ||
+      metrics.total !== data.totalPlayers ||
+      data.me.finalized ||
+      voteInFlightRef.current ||
+      savingId !== null
+    )
       return;
     setFinalizing(true);
     setError("");
@@ -328,7 +369,12 @@ export default function RankingsClient() {
     (data.finalizedCount / Math.max(1, data.requiredMembers)) * 100,
   );
   const remainingVotes = Math.max(0, data.totalPlayers - metrics.total);
-  const canFinalize = metrics.total === data.totalPlayers && !data.me.finalized;
+  const savingLastVote =
+    savingId !== null && metrics.total === data.totalPlayers;
+  const canFinalize =
+    metrics.total === data.totalPlayers &&
+    !data.me.finalized &&
+    !savingLastVote;
 
   return (
     <div className="premium-app-wrap">
@@ -494,7 +540,9 @@ export default function RankingsClient() {
                   ? `${metrics.total}/${data.totalPlayers} votos confirmados.`
                   : remainingVotes > 0
                     ? `${metrics.total}/${data.totalPlayers} completados · faltan ${remainingVotes} para poder finalizar.`
-                    : `${metrics.total}/${data.totalPlayers} completados · ya podés revisar y finalizar.`}
+                    : savingLastVote
+                      ? `${metrics.total}/${data.totalPlayers} completados · guardando el último voto…`
+                      : `${metrics.total}/${data.totalPlayers} completados · ya podés revisar y finalizar.`}
               </p>
             </section>
 
@@ -511,22 +559,28 @@ export default function RankingsClient() {
             {!data.me.finalized && (
               <section className="finish-dock glass-card">
                 <strong>
-                  {canFinalize
+                  {savingLastVote
+                    ? "Guardando el último voto…"
+                    : canFinalize
                     ? `${data.totalPlayers}/${data.totalPlayers} ✓`
                     : `${metrics.total}/${data.totalPlayers} · Faltan ${remainingVotes}`}
                 </strong>
                 <p>
-                  {canFinalize
+                  {savingLastVote
+                    ? "Esperá un instante antes de finalizar la votación."
+                    : canFinalize
                     ? "Revisá lo que quieras. Cuando finalices, tu boleta queda bloqueada."
                     : "Completá todos los jugadores para habilitar la finalización. Podés modificar cualquier voto mientras tanto."}
                 </p>
                 <button
                   className="lime-btn"
-                  disabled={!canFinalize || finalizing}
+                  disabled={!canFinalize || finalizing || savingId !== null}
                   onClick={finalizeBallot}
                 >
                   {finalizing
                     ? "Finalizando…"
+                    : savingLastVote
+                      ? "Guardando último voto…"
                     : canFinalize
                       ? "Finalizar votación"
                       : `Faltan ${remainingVotes} votos para finalizar`}

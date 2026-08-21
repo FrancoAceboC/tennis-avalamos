@@ -5,6 +5,13 @@ import { getSupabaseAdmin } from '@/lib/supabase-admin';
 import type { GroupMemberProgress, PlayerView, VoteValue } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
+const NO_STORE_HEADERS = {
+  'Cache-Control': 'private, no-store, no-cache, max-age=0, must-revalidate',
+  Pragma: 'no-cache',
+  Expires: '0',
+};
 
 type DbMember = { id: string; name: string; finalized_at: string | null };
 type DbPlayer = { id: number; tour: 'ATP' | 'WTA'; rank: number; name: string; country_code: string };
@@ -84,17 +91,20 @@ export async function GET() {
     const me = members.find((m) => m.id === memberId);
     if (!me) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    return NextResponse.json({
-      me: { id: me.id, name: me.name, finalized: Boolean(me.finalized_at) },
-      groupName: settingsRes.data?.group_name ?? 'Avalamos Tennis',
-      rankingSnapshot: settingsRes.data?.ranking_snapshot ?? null,
-      players: result,
-      groupMembers,
-      totalPlayers,
-      finalizedCount: finalizedMembers.length,
-      requiredMembers: expectedMembers,
-      revealUnlocked,
-    });
+    return NextResponse.json(
+      {
+        me: { id: me.id, name: me.name, finalized: Boolean(me.finalized_at) },
+        groupName: settingsRes.data?.group_name ?? 'Avalamos Tennis',
+        rankingSnapshot: settingsRes.data?.ranking_snapshot ?? null,
+        players: result,
+        groupMembers,
+        totalPlayers,
+        finalizedCount: finalizedMembers.length,
+        requiredMembers: expectedMembers,
+        revealUnlocked,
+      },
+      { headers: NO_STORE_HEADERS },
+    );
   } catch {
     return NextResponse.json({ error: 'No se pudieron cargar los rankings.' }, { status: 500 });
   }

@@ -5,8 +5,9 @@ import { localPlayerImage } from '@/lib/player-images.generated';
 
 const ROWS_PER_PAGE = 20;
 
-function initials(name: string) {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+function memberCode(name: string) {
+  const firstName = name.trim().split(/\s+/)[0] ?? '';
+  return firstName.slice(0, 3).toUpperCase();
 }
 
 function imageFor(player: PlayerView) {
@@ -59,7 +60,7 @@ export default function ResultsExportSheet({
           <div className="export-table">
             <div className="export-table-head">
               <span>#</span><span>JUGADOR</span>
-              {members.map((member) => <span title={member.name} key={member.id}>{initials(member.name)}</span>)}
+              {members.map((member) => <span title={member.name} key={member.id}>{memberCode(member.name)}</span>)}
               <span>TOTAL</span><span>VEREDICTO</span>
             </div>
             {pagePlayers.map((player) => {
@@ -82,7 +83,7 @@ export default function ResultsExportSheet({
           </div>
 
           <footer className="export-footer">
-            <div className="export-member-legend">{members.map((member) => <span key={member.id}><b>{initials(member.name)}</b>{member.name}</span>)}</div>
+            <div className="export-member-legend">{members.map((member) => <span key={member.id}><b>{memberCode(member.name)}</b>{member.name}</span>)}</div>
             <div>Página {pageIndex + 1} de {pages.length} · Avalamos Tennis</div>
           </footer>
         </section>

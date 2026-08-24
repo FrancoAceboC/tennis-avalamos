@@ -353,10 +353,10 @@
       "rank": 39
     },
     "ATP:40": {
-      "path": "/assets/players/atp-040-daniel-merida.jpg",
-      "source": "commons",
-      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Teatro_Daniel_Anaya%2C_M%C3%A9rida%2C_Yucat%C3%A1n.jpg/960px-Teatro_Daniel_Anaya%2C_M%C3%A9rida%2C_Yucat%C3%A1n.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-      "bytes": 115639,
+      "path": "/assets/players/atp-040-daniel-merida.webp",
+      "source": "tennis.com",
+      "sourceUrl": "https://media.prod.tennis.com/v1/tcf/images/players/32d8c32a-6358-44cf-ab9b-1523c1999a23/20260605_170841.png?fm=webp&q=90&w=1200",
+      "bytes": 25332,
       "name": "Daniel Merida",
       "tour": "ATP",
       "rank": 40
@@ -704,10 +704,10 @@
       "rank": 78
     },
     "ATP:79": {
-      "path": "/assets/players/atp-079-jaime-faria.jpg",
-      "source": "commons",
-      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Jo%C3%A3o_Jaime_de_Faria_Affonso_-_Lisbon_%2852741757827%29.jpg/960px-Jo%C3%A3o_Jaime_de_Faria_Affonso_-_Lisbon_%2852741757827%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-      "bytes": 390146,
+      "path": "/assets/players/atp-079-jaime-faria.webp",
+      "source": "tennis.com",
+      "sourceUrl": "https://media.prod.tennis.com/v1/tcf/images/headshots/1d05d95b-ed96-410e-9ea8-53de9d9d69ee.png?fm=webp&q=90&w=1200",
+      "bytes": 27128,
       "name": "Jaime Faria",
       "tour": "ATP",
       "rank": 79

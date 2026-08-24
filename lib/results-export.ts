@@ -104,7 +104,7 @@ async function renderPages(root: HTMLElement) {
   for (const page of pages) {
     const canvas = await html2canvas(page, {
       backgroundColor: '#071015',
-      scale: 1.35,
+      scale: 2,
       useCORS: true,
       allowTaint: false,
       logging: false,
@@ -145,13 +145,13 @@ async function exportPdf(root: HTMLElement, filename: string) {
 
   canvases.forEach((canvas, index) => {
     if (index > 0) pdf.addPage('a4', 'landscape');
-    const image = canvas.toDataURL('image/jpeg', 0.9);
+    const image = canvas.toDataURL('image/jpeg', 0.98);
     const ratio = Math.min(pageWidth / canvas.width, pageHeight / canvas.height);
     const width = canvas.width * ratio;
     const height = canvas.height * ratio;
     const x = (pageWidth - width) / 2;
     const y = (pageHeight - height) / 2;
-    pdf.addImage(image, 'JPEG', x, y, width, height, undefined, 'FAST');
+    pdf.addImage(image, 'JPEG', x, y, width, height, undefined, 'SLOW');
   });
 
   pdf.save(filename);

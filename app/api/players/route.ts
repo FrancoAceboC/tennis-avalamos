@@ -17,24 +17,44 @@ type DbMember = { id: string; name: string; finalized_at: string | null };
 type DbPlayer = { id: number; tour: 'ATP' | 'WTA'; rank: number; name: string; country_code: string };
 type DbVote = { member_id: string; player_id: number; vote: boolean };
 
+const VOTES_PAGE_SIZE = 1000;
+
+async function loadAllVotes(supabase: ReturnType<typeof getSupabaseAdmin>): Promise<DbVote[]> {
+  const votes: DbVote[] = [];
+
+  for (let offset = 0; ; offset += VOTES_PAGE_SIZE) {
+    const page = await supabase
+      .from('votes')
+      .select('member_id,player_id,vote')
+      .order('member_id')
+      .order('player_id')
+      .range(offset, offset + VOTES_PAGE_SIZE - 1);
+
+    if (page.error) throw new Error('Database query failed');
+
+    const rows = (page.data ?? []) as DbVote[];
+    votes.push(...rows);
+    if (rows.length < VOTES_PAGE_SIZE) return votes;
+  }
+}
+
 export async function GET() {
   try {
     const memberId = await getSessionMemberId();
     if (!memberId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const supabase = getSupabaseAdmin();
-    const [membersRes, playersRes, votesRes, settingsRes] = await Promise.all([
+    const [membersRes, playersRes, votes, settingsRes] = await Promise.all([
       supabase.from('members').select('id,name,finalized_at').eq('active', true).order('created_at'),
       supabase.from('players').select('id,tour,rank,name,country_code').order('tour').order('rank'),
-      supabase.from('votes').select('member_id,player_id,vote'),
+      loadAllVotes(supabase),
       supabase.from('app_settings').select('group_name,ranking_snapshot,expected_members').eq('id', 1).maybeSingle(),
     ]);
 
-    if (membersRes.error || playersRes.error || votesRes.error) throw new Error('Database query failed');
+    if (membersRes.error || playersRes.error) throw new Error('Database query failed');
 
     const members = (membersRes.data ?? []) as DbMember[];
     const players = (playersRes.data ?? []) as DbPlayer[];
-    const votes = (votesRes.data ?? []) as DbVote[];
     const totalPlayers = players.length;
     const memberName = new Map(members.map((m) => [m.id, m.name]));
 

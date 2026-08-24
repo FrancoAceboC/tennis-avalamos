@@ -3,7 +3,7 @@
 import type { GroupMemberProgress, PlayerView, Tour } from '@/lib/types';
 import { localPlayerImage } from '@/lib/player-images.generated';
 
-const ROWS_PER_PAGE = 20;
+const ROWS_PER_PAGE = 18;
 
 function memberCode(name: string) {
   const firstName = name.trim().split(/\s+/)[0] ?? '';

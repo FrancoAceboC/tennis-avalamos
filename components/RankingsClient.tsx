@@ -27,6 +27,7 @@ type Payload = {
 
 type Tab = "inicio" | "votar" | "grupo" | "resultados";
 type VoteFilter = "todos" | "pendientes" | "votados";
+type ResultsOrder = "ranking" | "avalos";
 
 function initials(name: string) {
   return name
@@ -59,6 +60,7 @@ export default function RankingsClient() {
   const [tour, setTour] = useState<Tour>("ATP");
   const [filter, setFilter] = useState<VoteFilter>("todos");
   const [resultsTour, setResultsTour] = useState<Tour>("ATP");
+  const [resultsOrder, setResultsOrder] = useState<ResultsOrder>("ranking");
   const [exporting, setExporting] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -191,10 +193,12 @@ export default function RankingsClient() {
     if (!data?.revealUnlocked) return [];
     return data.players
       .filter((player) => player.tour === resultsTour)
-      .sort(
-        (a, b) => (b.avaloCount ?? 0) - (a.avaloCount ?? 0) || a.rank - b.rank,
+      .sort((a, b) =>
+        resultsOrder === "ranking"
+          ? a.rank - b.rank
+          : (b.avaloCount ?? 0) - (a.avaloCount ?? 0) || a.rank - b.rank,
       );
-  }, [data, resultsTour]);
+  }, [data, resultsOrder, resultsTour]);
 
   async function exportResults(
     tourToExport: Tour,
@@ -752,6 +756,22 @@ export default function RankingsClient() {
                         {item}
                       </button>
                     ))}
+                  </div>
+                  <div className="results-order-tabs" aria-label="Ordenar resultados">
+                    <button
+                      className={resultsOrder === "ranking" ? "active" : ""}
+                      aria-pressed={resultsOrder === "ranking"}
+                      onClick={() => setResultsOrder("ranking")}
+                    >
+                      Ranking
+                    </button>
+                    <button
+                      className={resultsOrder === "avalos" ? "active" : ""}
+                      aria-pressed={resultsOrder === "avalos"}
+                      onClick={() => setResultsOrder("avalos")}
+                    >
+                      Más avalados
+                    </button>
                   </div>
                   <div className="export-heading">
                     <div>

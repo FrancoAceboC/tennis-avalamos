@@ -292,9 +292,10 @@ h1,h2,h3,p { margin-top: 0; }
 
 /* Results toolbar + exports */
 .results-toolbar { padding: 14px; margin-bottom: 12px; display: grid; gap: 13px; }
-.results-tour-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 4px; border-radius: 13px; background: rgba(255,255,255,.04); }
-.results-tour-tabs button { border: 0; border-radius: 10px; background: transparent; color: var(--muted); padding: 10px; font-weight: 900; letter-spacing: .08em; }
-.results-tour-tabs button.active { color: #071006; background: var(--lime); box-shadow: 0 0 24px rgba(184,242,41,.12); }
+.results-tour-tabs, .results-order-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 4px; border-radius: 13px; background: rgba(255,255,255,.04); }
+.results-tour-tabs button, .results-order-tabs button { border: 0; border-radius: 10px; background: transparent; color: var(--muted); padding: 10px; font-weight: 900; letter-spacing: .08em; }
+.results-order-tabs button { font-size: 11px; letter-spacing: .02em; }
+.results-tour-tabs button.active, .results-order-tabs button.active { color: #071006; background: var(--lime); box-shadow: 0 0 24px rgba(184,242,41,.12); }
 .export-heading { display: flex; justify-content: space-between; align-items: end; gap: 12px; }
 .export-heading .eyebrow { color: var(--lime); }
 .export-heading p { margin: 4px 0 0; color: var(--muted); font-size: 10px; }

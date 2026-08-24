@@ -39,7 +39,7 @@ export const PLAYER_IMAGES: Record<string, string> = {
   "ATP:37": "/assets/players/atp-037-arthur-fery.jpg",
   "ATP:38": "/assets/players/atp-038-raphael-collignon.jpg",
   "ATP:39": "/assets/players/atp-039-karen-khachanov.png",
-  "ATP:40": "/assets/players/atp-040-daniel-merida.webp",
+  "ATP:40": "/assets/players/atp-040-daniel-merida-wimbledon.png",
   "ATP:41": "/assets/players/atp-041-alex-michelsen.jpg",
   "ATP:42": "/assets/players/atp-042-matteo-berrettini.png",
   "ATP:43": "/assets/players/atp-043-jan-lennard-struff.png",

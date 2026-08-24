@@ -353,10 +353,10 @@
       "rank": 39
     },
     "ATP:40": {
-      "path": "/assets/players/atp-040-daniel-merida.webp",
-      "source": "tennis.com",
-      "sourceUrl": "https://media.prod.tennis.com/v1/tcf/images/players/32d8c32a-6358-44cf-ab9b-1523c1999a23/20260605_170841.png?fm=webp&q=90&w=1200",
-      "bytes": 25332,
+      "path": "/assets/players/atp-040-daniel-merida-wimbledon.png",
+      "source": "wimbledon",
+      "sourceUrl": "https://images.wimbledon.com/wide_nobg/atpm0n7.png",
+      "bytes": 191667,
       "name": "Daniel Merida",
       "tour": "ATP",
       "rank": 40
